@@ -10,6 +10,7 @@ type IconName =
   | 'book'
   | 'layers'
   | 'clipboard'
+  | 'users'
   | 'chart'
   | 'check'
   | 'clock'
@@ -25,6 +26,7 @@ const iconPaths: Record<IconName, string[]> = {
   book: ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z', 'M4 17.5A2.5 2.5 0 0 1 6.5 15H20', 'M8 7h8'],
   layers: ['m12 3 9 5-9 5-9-5 9-5Z', 'm3 12 9 5 9-5', 'm3 16 9 5 9-5'],
   clipboard: ['M9 4h6l1 2h3v15H5V6h3l1-2Z', 'M9 11h6', 'M9 15h6'],
+  users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   chart: ['M4 19V5', 'M4 19h17', 'm7 15 4-4 3 2 6-7', 'm16 6h4v4'],
   check: ['M20 7 10 17l-5-5', 'M22 12a10 10 0 1 1-5-8.7'],
   clock: ['M12 8v4l3 2', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'],
@@ -70,6 +72,28 @@ type StudentClass = {
   teacher_name: string | null;
 };
 
+type TeacherScheduleItem = {
+  id: number;
+  class_date: string;
+  start_time: string;
+  end_time: string;
+  zoom_link: string | null;
+};
+
+type StudentTeacher = {
+  subject_id: number;
+  subject_name: string;
+  subject_code: string;
+  teacher_id: number;
+  teacher_name: string;
+  teacher_email: string;
+  teacher_phone: string | null;
+  qualification: string | null;
+  class_schedule: string | null;
+  expected_fee: number | string | null;
+  classes: TeacherScheduleItem[];
+};
+
 type Payment = {
   id: number;
   amount: number | string;
@@ -106,6 +130,7 @@ type StudentPortalData = {
     school: string | null;
   };
   subjects: Subject[];
+  teachers: StudentTeacher[];
   classes: StudentClass[];
   payments: Payment[];
   resources: LearningResource[];
@@ -122,6 +147,7 @@ const navigation: { label: string; href: string; icon: IconName }[] = [
   { label: 'Resources', href: '#resources', icon: 'book' },
   { label: 'Modules', href: '#modules', icon: 'layers' },
   { label: 'Assignments', href: '#assignments', icon: 'clipboard' },
+  { label: 'My teachers', href: '#teachers', icon: 'users' },
   { label: 'Progress', href: '#progress', icon: 'chart' },
 ];
 
@@ -570,6 +596,68 @@ export default function StudentPortal() {
                   </table>
                 </div>
               )}
+            </div>
+          </section>
+
+          <section id="teachers" className="grid scroll-mt-24 gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+            <div className="rounded-3xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-7">
+              <SectionHeading eyebrow="Your learning team" title="My teachers" />
+              {portal.teachers.length === 0 ? (
+                <EmptyState title="Your teachers will appear here" description="Once you enrol in a subject with an assigned teacher, their contact details and class timetable will be available." />
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {portal.teachers.map((teacher) => (
+                    <article key={`${teacher.subject_id}-${teacher.teacher_id}`} className="rounded-2xl border border-neutral-100 p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-orange-100 text-sm font-black text-orange-700">{initials(teacher.teacher_name)}</span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold">{teacher.teacher_name}</p>
+                          <p className="mt-1 text-xs font-semibold text-orange-700">{teacher.subject_name} · {teacher.subject_code}</p>
+                          <p className="mt-1 text-xs text-neutral-500">{teacher.qualification || 'Qualification not provided'}</p>
+                        </div>
+                      </div>
+                      <div className="mt-4 space-y-1.5 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
+                        <p className="break-all">{teacher.teacher_email}</p>
+                        {teacher.teacher_phone && <p>{teacher.teacher_phone}</p>}
+                      </div>
+                      {teacher.class_schedule && <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-xs leading-5 text-orange-900"><span className="font-bold">Availability: </span>{teacher.class_schedule}</p>}
+                      <div className="mt-3">
+                        <p className="mb-2 text-xs font-bold text-neutral-700">Assigned class timetable</p>
+                        {teacher.classes.length > 0 ? (
+                          <ul className="space-y-2">
+                            {teacher.classes.slice(0, 3).map((classItem) => (
+                              <li key={classItem.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-xs">
+                                <span className="text-neutral-600">{formatDate(classItem.class_date, { weekday: 'short', day: 'numeric', month: 'short' })} · {formatTime(classItem.start_time)}–{formatTime(classItem.end_time)}</span>
+                                {safeHttpUrl(classItem.zoom_link) && <a href={safeHttpUrl(classItem.zoom_link)!} target="_blank" rel="noreferrer" className="font-bold text-orange-600 hover:text-orange-700">Zoom</a>}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : <p className="text-xs text-neutral-400">No class times scheduled yet.</p>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-7">
+              <SectionHeading eyebrow="Subject fees" title="Fee details" />
+              {portal.teachers.length === 0 ? (
+                <EmptyState title="Fees are not available yet" description="Expected fees for your enrolled subjects will appear when your teachers have set them." />
+              ) : (
+                <div className="space-y-3">
+                  {portal.teachers.map((teacher) => (
+                    <div key={`${teacher.subject_id}-${teacher.teacher_id}`} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-100 p-4">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold">{teacher.subject_name}</p>
+                        <p className="mt-1 truncate text-xs text-neutral-500">{teacher.teacher_name} · {teacher.subject_code}</p>
+                      </div>
+                      <p className="shrink-0 text-sm font-black text-neutral-900">{teacher.expected_fee === null ? 'Not set' : formatCurrency(teacher.expected_fee)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-4 text-xs leading-5 text-neutral-400">These are the expected subject fees provided by your teachers. Payment history is shown in the Payments section.</p>
             </div>
           </section>
 

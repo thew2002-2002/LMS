@@ -20,7 +20,7 @@ export async function GET() {
       return NextResponse.json({ message: 'Student account not found' }, { status: 404 });
     }
 
-    const [subjects, classes, payments, resources, assignments, attendance, progress] =
+    const [subjects, teachers, classes, payments, resources, assignments, attendance, progress] =
       await Promise.all([
         sql`
           SELECT
@@ -42,6 +42,38 @@ export async function GET() {
             ) AS teacher_name
           FROM subjects s
           ORDER BY s.subject_name
+        `,
+        sql`
+          SELECT
+            s.id AS subject_id,
+            s.subject_name,
+            s.subject_code,
+            teacher.id AS teacher_id,
+            teacher.full_name AS teacher_name,
+            teacher.email AS teacher_email,
+            teacher.phone AS teacher_phone,
+            teacher.qualification,
+            teacher.class_schedule,
+            teacher.fees AS expected_fee,
+            COALESCE((
+              SELECT json_agg(json_build_object(
+                'id', c.id,
+                'class_date', c.class_date,
+                'start_time', c.start_time,
+                'end_time', c.end_time,
+                'zoom_link', c.zoom_link
+              ) ORDER BY c.class_date, c.start_time)
+              FROM classes c
+              WHERE c.subject_id = s.id
+                AND c.teacher_id = teacher.id
+                AND c.grade = ${student.grade ?? ''}
+            ), '[]'::json) AS classes
+          FROM course_registrations cr
+          JOIN subjects s ON s.id = cr.subject_id
+          JOIN subject_teachers st ON st.subject_id = s.id
+          JOIN users teacher ON teacher.id = st.teacher_id AND teacher.role = 'teacher'
+          WHERE cr.student_id = ${userId}
+          ORDER BY s.subject_name, teacher.full_name
         `,
         sql`
           SELECT
@@ -147,6 +179,7 @@ export async function GET() {
         school: student.school,
       },
       subjects,
+      teachers,
       classes,
       payments,
       resources,

@@ -35,7 +35,7 @@ export default function LoginPage() {
       const destinations: Record<string, string> = {
         admin: '/admin_dashboard',
         student: '/student-dashboard',
-        teacher: '/teacher_dashboard',
+        teacher: '/teacher-dashboard',
         cashier: '/cashier_dashboard',
       };
       const destination = destinations[data.role];
@@ -152,8 +152,14 @@ export default function LoginPage() {
               href="/register"
               className="flex w-full items-center justify-center rounded-xl border border-neutral-900 px-5 py-3.5 text-sm font-bold text-neutral-900 transition hover:bg-neutral-900 hover:text-white"
             >
-              Register Now
+              Register as Student
             </Link>
+            <p className="mt-4 text-center text-sm text-neutral-500">
+              Teaching with us?{' '}
+              <Link href="/register-teacher" className="font-bold text-[#ea580c] hover:underline">
+                Register as Teacher
+              </Link>
+            </p>
           </div>
           <p className="mt-6 text-center text-xs text-neutral-500">
             By signing in, you agree to use your student portal responsibly.
